@@ -78,6 +78,7 @@ s{color:#76858c}
 .dlg h2{margin:0 0 8px;font-size:19px}
 .tg{background:#dcecd5;border-radius:12px;padding:12px;margin:8px 0}.tg p{background:#fff;border-radius:10px;margin:0;padding:10px 13px;white-space:pre-line;font-size:15px;line-height:1.75}
 .empty{text-align:center;color:var(--mut);padding:34px 16px}
+.sw button{position:relative;white-space:nowrap}.sw .bdg{position:absolute;top:-5px;left:-3px;margin:0}
 </style>
 </head>
 <body>
@@ -103,6 +104,9 @@ function esc(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){retur
 function num(v){return parseFloat(v)||0;}
 function digits(v){return String(v).replace(/[٠-٩]/g,function(c){return'٠١٢٣٤٥٦٧٨٩'.indexOf(c);}).replace(/[٫,،]/g,'.').replace(/[^\d.]/g,'').replace(/(\..*)\./g,'$1');}
 function n0(v){return(Math.round(v*100)/100).toLocaleString('en-US');}
+/* العلف بالشيكارة، والباقي بالبوكس */
+function un(m){return /\|علف$/.test(m||'')?'شيكارة':'بوكس';}
+function uq(l){var o={'شيكارة':0,'بوكس':0};l.forEach(function(e){o[e.u||un(e.m)]+=num(e.q);});var t=Object.keys(o).filter(function(k){return o[k];}).map(function(k){return n0(o[k])+' '+k;});return t.join(' + ')||'من غير كمية';}
 function pn(n){return n===1?'حوض واحد':n===2?'حوضين':n+(n<=10?' أحواض':' حوض');}
 var WD=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 function dt(d){var p=d.split('-');return WD[new Date(+p[0],p[1]-1,+p[2]).getDay()]+' '+(+p[2])+'/'+(+p[1]);}
@@ -116,8 +120,8 @@ function clean(a){return a.filter(live);}
 function order(g,a){return a.slice().sort(function(x,y){return G[g][1].indexOf(x.p)-G[g][1].indexOf(y.p);});}
 function copy(a){return JSON.parse(JSON.stringify(a));}
 function sig(g,a){return JSON.stringify(order(g,clean(a)).map(function(e){return[e.p,e.m,e.q,e.pr,e.q||e.pr?0:1];}));}
-function stats(a){a=clean(a);var p={},q=0;a.forEach(function(e){p[e.p]=1;q+=num(e.q);});return{n:Object.keys(p).length,q:q};}
-function sline(a){var s=stats(a);return pn(s.n)+(s.q?'، '+n0(s.q)+' بوكس':'');}
+function stats(a){a=clean(a);var p={},q=0;a.forEach(function(e){p[e.p]=1;q+=num(e.q);});return{n:Object.keys(p).length,q:q,u:uq(a)};}
+function sline(a){var s=stats(a);return pn(s.n)+(s.q?'، '+s.u:'');}
 function dirty(d,g){var r=rec(d,g);return sig(g,r.draft)!==sig(g,r.sent?r.sent.e:[]);}
 function stOf(d,g){var r=rec(d,g),k=dirty(d,g);
   if(!r.sent)return clean(r.draft).length?['لسه ما اتبعتتش','c-t']:['فاضية','c-m'];
@@ -126,11 +130,11 @@ function stOf(d,g){var r=rec(d,g),k=dirty(d,g);
 function pending(){var o=[];Object.keys(S.days).sort().reverse().forEach(function(d){Object.keys(S.days[d]).forEach(function(g){var r=S.days[d][g];if(r.sent&&r.sent.st==='sent')o.push([d,+g]);});});return o;}
 /* الفرق بين نسختين */
 function byPond(a){var o={};clean(a).forEach(function(e){(o[e.p]=o[e.p]||[]).push(e);});return o;}
-function ptxt(l){return l&&l.length?l.map(function(e){return(e.q||'من غير كمية')+(l.length>1&&e.m?' '+e.m.split('|')[0]:'')+(e.pr?' × '+e.pr:'');}).join(' + '):'فاضي';}
+function ptxt(l){return l&&l.length?l.map(function(e){return(e.q?e.q+' '+un(e.m):'من غير كمية')+(l.length>1&&e.m?' '+e.m.split('|')[0]:'')+(e.pr?' × '+e.pr:'');}).join(' + '):'فاضي';}
 function pkey(l){return JSON.stringify((l||[]).map(function(e){return[e.m,e.q,e.pr];}).sort());}
 function diff(g,a,b){var A=byPond(a),B=byPond(b),o=[];G[g][1].forEach(function(p){if(pkey(A[p])!==pkey(B[p]))o.push([p,A[p],B[p]]);});return o;}
 function groupM(a){var o=[],ix={};clean(a).forEach(function(e){if(!(e.m in ix)){ix[e.m]=o.length;o.push({m:e.m,l:[]});}o[ix[e.m]].l.push(e);});return o;}
-function sumM(l){var q=0,v=0,all=true,prs={};l.forEach(function(e){q+=num(e.q);v+=num(e.q)*num(e.pr);if(!num(e.pr))all=false;prs[e.pr]=1;});return{q:q,v:v,all:all,one:Object.keys(prs).length===1?l[0].pr:''};}
+function sumM(l){var q=0,v=0,all=true,prs={};l.forEach(function(e){q+=num(e.q);v+=num(e.q)*num(e.pr);if(!num(e.pr))all=false;prs[e.pr]=1;});return{q:q,u:uq(l),v:v,all:all,one:Object.keys(prs).length===1?l[0].pr:''};}
 /* ---------- التنقل ---------- */
 function go(h,rep){if(rep)location.replace('#'+h);else location.hash=h;}
 addEventListener('hashchange',function(){$('dlg').innerHTML='';render();scrollTo(0,0);});
@@ -138,7 +142,7 @@ function route(){return(location.hash.slice(1)||'/').split('/').slice(1);}
 function topBar(t,p,b){return'<div class="top">'+(b?'<button class="back" aria-label="رجوع" data-a="go" data-v="'+b+'">→</button>':'')+'<div><h1>'+t+'</h1>'+(p?'<p>'+p+'</p>':'')+'</div></div>';}
 function render(){
   var r=route(),nas=r[0]==='n'||r[0]==='nv'||r[0]==='nd',c=pending().length;
-  $('sw').innerHTML='<button data-a="go" data-v="/" aria-pressed="'+!nas+'">شاشة الإخوة</button><button data-a="go" data-v="/n" aria-pressed="'+nas+'">شاشة نسيم'+(c?'<span class="bdg">'+c+'</span>':'')+'</button>';
+  $('sw').innerHTML='<button data-a="go" data-v="/" aria-pressed="'+!nas+'">اللي هيشوفه الإخوة</button><button data-a="go" data-v="/n" aria-pressed="'+nas+'">اللي هيشوفه نسيم'+(c?'<span class="bdg">'+c+'</span>':'')+'</button>';
   var g=+r[1];
   $('app').innerHTML=r[0]==='g'&&G[g]?vGroup(g):r[0]==='s'&&G[g]?vSum(g):r[0]==='n'?vInbox():r[0]==='nv'&&G[+r[2]]?vReview(r[1],+r[2]):r[0]==='nd'?vDaily():vHome();
 }
@@ -154,24 +158,24 @@ function vHome(){
 function rowH(g,p){
   var a=rec(S.date,g).draft.filter(function(e){return e.p===p;}),L=a.length?a:[null],h='';
   L.forEach(function(e,i){var on=e&&live(e);
-    h+='<div class="ln" data-i="'+i+'"><b>'+(i?'':p)+'</b><input class="in" data-f="q" inputmode="decimal" autocomplete="off" placeholder="بوكس" aria-label="كمية '+p+'" value="'+(e?e.q:'')+'"><button class="mb'+(on?' on':'')+'" data-a="mer">'+(on?m2(e.m):'أكل من<br>غير كمية')+'</button><input class="in" data-f="pr" inputmode="decimal" autocomplete="off" placeholder="سعر" aria-label="سعر '+p+'" value="'+(e?e.pr:'')+'"><button class="x" data-a="del" aria-label="مسح '+p+'"'+(on?'':' style="visibility:hidden"')+'>×</button></div>';});
-  if(a.length===1&&live(a[0])&&a[0].m!==S.cur)h+='<button class="more" data-a="add2">+ '+esc(S.cur?S.cur.split('|')[0]:'من غير تاجر')+' كمان في نفس الحوض</button>';
+    h+='<div class="ln" data-i="'+i+'"><b>'+(i?'':p)+'</b><input class="in" data-f="q" inputmode="decimal" autocomplete="off" placeholder="'+un(on?e.m:S.cur)+'" aria-label="كمية '+p+'" value="'+(e?e.q:'')+'"><button class="mb'+(on?' on':'')+'" data-a="mer">'+(on?m2(e.m):'أكل من<br>غير كمية')+'</button><input class="in" data-f="pr" inputmode="decimal" autocomplete="off" placeholder="سعر" aria-label="سعر '+p+'" value="'+(e?e.pr:'')+'"><button class="x" data-a="del" aria-label="مسح '+p+'"'+(on?'':' style="visibility:hidden"')+'>×</button></div>';});
+  if(a.length===1&&live(a[0]))h+='<button class="more" data-a="add2">+ نوع تاني</button>';
   return h;
 }
 function chipsH(){return S.ch.map(function(m){return'<button data-a="cur" data-v="'+esc(m)+'" aria-pressed="'+(m===S.cur)+'">'+esc(ml(m))+'</button>';}).join('')+'<button data-a="cur" data-v="" aria-pressed="'+(S.cur==='')+'">من غير تاجر</button><button data-a="newm">+ تاجر تاني</button>';}
 function vGroup(g){
-  var r=rec(S.date,g),h=topBar(G[g][0],dt(S.date)+(r.sent?'، آخر إرسال: '+esc(r.sent.by.split(' ')[0])+' '+r.sent.at:''),'/')+'<main><p class="lbl">بكتب دلوقتي أكل:</p><div class="chips" id="chips">'+chipsH()+'</div><div class="rows"><div class="ln hd"><span>الحوض</span><span>بوكس</span><span>التاجر</span><span>السعر</span><span></span></div>';
+  var r=rec(S.date,g),h=topBar(G[g][0],dt(S.date)+(r.sent?'، آخر إرسال: '+esc(r.sent.by.split(' ')[0])+' '+r.sent.at:''),'/')+'<main><p class="lbl">بكتب دلوقتي أكل:</p><div class="chips" id="chips">'+chipsH()+'</div><div class="rows"><div class="ln hd"><span>الحوض</span><span>الكمية</span><span>التاجر</span><span>السعر</span><span></span></div>';
   G[g][1].forEach(function(p){h+='<div class="pd" data-p="'+p+'">'+rowH(g,p)+'</div>';});
-  return h+'</div><p class="note">كل الخانات اختيارية. الكمية بتتسجل على التاجر المختار فوق، ولو عاوز تغيّر تاجر حوض: اختار التاجر من فوق ودوس على الاسم اللي قدام الحوض.</p></main><div class="foot"><div id="gf">'+gfoot(g)+'</div></div>';
+  return h+'</div><p class="note">كل الخانات اختيارية. الكمية بتتسجل على التاجر المختار فوق، ولو الحوض أكل نوعين دوس «+ نوع تاني» تحته. ولو عاوز تغيّر تاجر حوض: اختار التاجر من فوق ودوس على الاسم اللي قدام الحوض.</p></main><div class="foot"><div id="gf">'+gfoot(g)+'</div></div>';
 }
 function gfoot(g){var r=rec(S.date,g),a=clean(r.draft),d=dirty(S.date,g);
-  return(r.sent&&d?'<button class="btn o" data-a="undo">إلغاء التعديل</button>':'')+'<button class="btn" data-a="go" data-v="/s/'+g+'"'+(d?'':' disabled')+'>'+(d?'مراجعة، '+(a.length?n0(stats(a).q)+' بوكس':'المجموعة فاضية'):r.sent?'مفيش تعديل':'اكتب أكل حوض الأول')+'</button>';}
+  return(r.sent&&d?'<button class="btn o" data-a="undo">إلغاء التعديل</button>':'')+'<button class="btn" data-a="go" data-v="/s/'+g+'"'+(d?'':' disabled')+'>'+(d?'مراجعة، '+(a.length?stats(a).u:'المجموعة فاضية'):r.sent?'مفيش تعديل':'اكتب أكل حوض الأول')+'</button>';}
 function vSum(g){
   var r=rec(S.date,g),a=order(g,clean(r.draft)),d=dirty(S.date,g),h=topBar('راجع قبل ما تبعت',G[g][0]+'، '+dt(S.date),'/g/'+g)+'<main>';
   if(r.sent&&d){h+='<div class="card"><h2>اللي اتغيّر عن آخر نسخة</h2>'+diff(g,r.sent.e,a).map(function(x){return'<div class="sm"><b>'+x[0]+'</b><span><s>'+esc(ptxt(x[1]))+'</s>&nbsp; <b>'+esc(ptxt(x[2]))+'</b></span></div>';}).join('')+'</div>';}
-  groupM(a).forEach(function(x){var s=sumM(x.l);h+='<div class="card"><div class="sm t"><span>'+esc(ml(x.m))+'</span><span>'+n0(s.q)+' بوكس</span></div>'+x.l.map(function(e){return'<div class="sm"><span>'+e.p+'</span><span>'+(e.q||'من غير كمية')+(e.pr?' × '+e.pr:'')+'</span></div>';}).join('')+'</div>';});
+  groupM(a).forEach(function(x){var s=sumM(x.l);h+='<div class="card"><div class="sm t"><span>'+esc(ml(x.m))+'</span><span>'+s.u+'</span></div>'+x.l.map(function(e){return'<div class="sm"><span>'+e.p+'</span><span>'+(e.q||'من غير كمية')+(e.pr?' × '+e.pr:'')+'</span></div>';}).join('')+'</div>';});
   var s=stats(a),nq=a.filter(function(e){return!num(e.q);}),np=a.filter(function(e){return!num(e.pr);});
-  h+='<div class="card"><div class="sm big" style="border-top:0;margin:0"><span>الإجمالي: '+(s.n?pn(s.n):'فاضية')+'</span><span>'+n0(s.q)+' بوكس</span></div></div>';
+  h+='<div class="card"><div class="sm big" style="border-top:0;margin:0"><span>الإجمالي: '+(s.n?pn(s.n):'فاضية')+'</span><span>'+(s.n?s.u:'')+'</span></div></div>';
   if(nq.length||np.length)h+='<p class="note">'+(nq.length?'من غير كمية: '+nq.map(function(e){return e.p;}).join('، ')+'. ':'')+(np.length?'فيه أسعار مش مكتوبة. ':'')+'تقدر تبعت عادي ونسيم يكمّلها.</p>';
   return h+'</main><div class="foot"><div><button class="btn o" data-a="go" data-v="/g/'+g+'">تعديل</button><button class="btn" data-a="send" data-v="'+g+'"'+(d?'':' disabled')+'>'+(r.sent?'إعادة إرسال':'إرسال')+'</button></div></div>';
 }
@@ -179,9 +183,9 @@ function msg(g,old,a,by){
   var t=(old?'✏️ تعديل تأكيل: ':'📲 تأكيل جديد: ')+G[g][0]+'\n👤 '+by+'، '+dt(S.date)+'\n';
   if(old)diff(g,old,a).forEach(function(x){t+='• '+x[0]+': كان '+ptxt(x[1])+'، بقى '+ptxt(x[2])+'\n';});
   var tv=0,all=true;
-  groupM(a).forEach(function(x){var s=sumM(x.l);tv+=s.v;if(!s.all)all=false;if(!old)t+='• '+ml(x.m)+': '+n0(s.q)+' بوكس'+(s.one?' × '+s.one:s.all?' = '+n0(s.v)+' ج':'، السعر لسه')+'\n';});
+  groupM(a).forEach(function(x){var s=sumM(x.l);tv+=s.v;if(!s.all)all=false;if(!old)t+='• '+ml(x.m)+': '+s.u+(s.one?' × '+s.one:s.all?' = '+n0(s.v)+' ج':'، السعر لسه')+'\n';});
   var q=stats(a);
-  return t+'🐟 الإجمالي: '+(q.n?pn(q.n)+'، ':'')+n0(q.q)+' بوكس'+(all&&tv?' = '+n0(tv)+' ج':'');
+  return t+'🐟 الإجمالي: '+(q.n?pn(q.n)+'، '+q.u:'فاضي')+(all&&tv?' = '+n0(tv)+' ج':'');
 }
 function send(g){
   var r=rec(S.date,g),a=order(g,copy(clean(r.draft))),by=PEOPLE[S.who],m=msg(g,r.sent&&r.sent.e,a,by);
@@ -192,12 +196,12 @@ function send(g){
 /* ---------- شاشة نسيم ---------- */
 function vInbox(){
   var l=pending(),h=topBar('📥 تأكيل الموبايل','اللي مستني مراجعتك')+'<main>';
-  if(!l.length)h+='<p class="empty">مفيش تأكيل مستني.<br>ابعت مجموعة من شاشة الإخوة وهتظهر هنا.</p>';
+  if(!l.length)h+='<p class="empty">مفيش تأكيل مستني.<br>ابعت مجموعة من ناحية الإخوة وهتظهر هنا.</p>';
   l.forEach(function(x){var r=rec(x[0],x[1]);h+='<button class="gp" data-a="go" data-v="/nv/'+x[0]+'/'+x[1]+'"><span><b>'+G[x[1]][0]+'</b><small>'+dt(x[0])+'، '+sline(r.sent.e)+'، '+esc(r.sent.by.split(' ')[0])+' '+r.sent.at+'</small></span><span class="stt '+(r.moved?'c-t">تعديل':'c-a">جديد')+'</span></button>';});
   return h+'<button class="lnk" style="margin-top:8px" data-a="go" data-v="/nd">شوف الأكل اللي نزل في اليومية</button></main>';
 }
 function day(d){return S.daily[d]||(S.daily[d]={});}
-function merge(l){var o=[];l.forEach(function(e){var f=o.filter(function(x){return num(x.pr)===num(e.pr);})[0];if(f)f.q=String(num(f.q)+num(e.q));else o.push({q:e.q,pr:e.pr});});return o;}
+function merge(l){var o=[];l.forEach(function(e){var f=o.filter(function(x){return num(x.pr)===num(e.pr)&&(x.u||'بوكس')===(e.u||un(e.m));})[0];if(f)f.q=String(num(f.q)+num(e.q));else o.push({q:e.q,pr:e.pr,u:e.u||un(e.m)});});return o;}
 function clash(d,g){var D=day(d),o=[],seen={};rec(d,g).sent.e.forEach(function(e){var x=D[e.p];if(num(e.q)&&!seen[e.p]&&x&&x.manual.length&&!x.asked){seen[e.p]=1;o.push(e.p);}});return o;}
 var pick={};
 function qsum(l){return l.reduce(function(t,e){return t+num(e.q);},0);}
@@ -206,7 +210,7 @@ function vReview(d,g){
   var e=r.sent.e,h=topBar(G[g][0],dt(d)+'، من '+esc(r.sent.by)+' '+r.sent.at,'/n')+'<main>';
   if(r.moved)h+='<div class="card"><h2>المجموعة دي اتنقلت قبل كده واتعدّلت</h2>'+(diff(g,r.moved,e).map(function(x){return'<div class="sm"><b>'+x[0]+'</b><span><s>'+esc(ptxt(x[1]))+'</s>&nbsp; <b class="c-g">'+esc(ptxt(x[2]))+'</b></span></div>';}).join('')||'<p class="lbl">نفس اللي في اليومية.</p>')+'<p class="lbl">الجديد هيحل محل القديم، ومش هيتجمع عليه.</p></div>';
   var ms=groupM(e);
-  if(ms.length)h+='<div class="card"><h2>سعر كل تاجر</h2><p class="lbl">اكتبه مرة واحدة ينزل على كل أحواضه</p>'+ms.map(function(x){var s=sumM(x.l);return'<div class="rv l" style="display:grid;grid-template-columns:1fr 110px;gap:10px;align-items:center"><span><b>'+esc(ml(x.m))+'</b><br><small class="c-m">'+n0(s.q)+' بوكس</small></span><input class="in" inputmode="decimal" autocomplete="off" placeholder="السعر" aria-label="سعر '+esc(ml(x.m))+'" data-mp="'+esc(x.m)+'" value="'+s.one+'"></div>';}).join('')+'</div>';
+  if(ms.length)h+='<div class="card"><h2>سعر كل تاجر</h2><p class="lbl">اكتبه مرة واحدة ينزل على كل أحواضه</p>'+ms.map(function(x){var s=sumM(x.l);return'<div class="rv l" style="display:grid;grid-template-columns:1fr 110px;gap:10px;align-items:center"><span><b>'+esc(ml(x.m))+'</b><br><small class="c-m">'+s.u+'</small></span><input class="in" inputmode="decimal" autocomplete="off" placeholder="السعر" aria-label="سعر '+esc(ml(x.m))+'" data-mp="'+esc(x.m)+'" value="'+s.one+'"></div>';}).join('')+'</div>';
   h+='<div id="rx">'+rxH(d,g)+'</div>';
   if(e.length)h+='<div class="card"><h2>الأحواض</h2>'+e.map(function(y,i){return'<div class="rv"><div class="l"><b>'+y.p+'</b><input class="in" inputmode="decimal" autocomplete="off" placeholder="الكمية" aria-label="كمية '+y.p+'" data-rq="'+i+'" value="'+y.q+'"><input class="in" inputmode="decimal" autocomplete="off" placeholder="السعر" aria-label="سعر '+y.p+'" data-rp="'+i+'" value="'+y.pr+'"></div><div class="w">'+esc(ml(y.m))+'</div></div>';}).join('')+'</div>';
   else h+='<p class="note">'+esc(r.sent.by.split(' ')[0])+' فضّى المجموعة دي.'+(r.moved?' لو وافقت، أكلها هيتشال من اليومية.':'')+'</p>';
@@ -215,7 +219,7 @@ function vReview(d,g){
 function rxH(d,g){
   var e=rec(d,g).sent.e,h='';
   clash(d,g).forEach(function(p){var man=day(d)[p].manual,nw=e.filter(function(x){return x.p===p&&num(x.q);}),add=merge(man.concat(nw)),k=d+p,can=add.length<=2;if(!can&&pick[k]==='add')delete pick[k];
-    h+='<div class="note"><b>'+p+'</b> مكتوب عليه '+n0(qsum(man))+' بوكس في اليومية. تعمل إيه في الـ '+n0(qsum(nw))+' الجداد؟<div class="chips" style="margin:8px 0 2px"><button data-a="pick" data-v="'+k+'|add" aria-pressed="'+(pick[k]==='add')+'"'+(can?'':' disabled')+'>أضيف، يبقى '+n0(qsum(man)+qsum(nw))+'</button><button data-a="pick" data-v="'+k+'|rep" aria-pressed="'+(pick[k]==='rep')+'">أستبدل، يبقى '+n0(qsum(nw))+'</button></div>'+(can?'':'مينفعش إضافة: اليومية فيها سعرين بس لكل حوض.')+'</div>';});
+    h+='<div class="note"><b>'+p+'</b> مكتوب عليه '+uq(man)+' في اليومية، والجديد '+uq(nw)+'. تعمل إيه؟<div class="chips" style="margin:8px 0 2px"><button data-a="pick" data-v="'+k+'|add" aria-pressed="'+(pick[k]==='add')+'"'+(can?'':' disabled')+'>أضيف، يبقى '+uq(man.concat(nw))+'</button><button data-a="pick" data-v="'+k+'|rep" aria-pressed="'+(pick[k]==='rep')+'">أستبدل، يبقى '+uq(nw)+'</button></div>'+(can?'':'مينفعش إضافة: اليومية فيها خانتين بس لكل حوض.')+'</div>';});
   var nq=e.filter(function(x){return!num(x.q);}),np=e.filter(function(x){return num(x.q)&&!num(x.pr);});
   if(nq.length)h+='<p class="note">من غير كمية، ومش هتنزل في اليومية لحد ما تكتبها: '+nq.map(function(x){return x.p;}).join('، ')+'</p>';
   if(np.length)h+='<p class="note">من غير سعر: '+np.map(function(x){return x.p;}).join('، ')+'</p>';
@@ -227,14 +231,14 @@ function move(d,g){
   var r=rec(d,g),D=day(d),e=r.sent.e;
   clash(d,g).forEach(function(p){if(pick[d+p]==='rep')D[p].manual=[];D[p].asked=1;delete pick[d+p];});
   G[g][1].forEach(function(p){if(D[p])D[p].mob=[];});
-  e.forEach(function(x){if(num(x.q)){(D[x.p]=D[x.p]||{manual:[],mob:[]}).mob.push({q:x.q,pr:x.pr});}});
+  e.forEach(function(x){if(num(x.q)){(D[x.p]=D[x.p]||{manual:[],mob:[]}).mob.push({q:x.q,pr:x.pr,u:un(x.m)});}});
   r.moved=copy(e);r.sent.st='moved';r.draft=copy(e);save();S.vd=d;
   go('/nd');
 }
 function vDaily(){
-  var d=S.vd||S.date,D=day(d),h=topBar('أكل الأحواض في اليومية',dt(d),'/n')+'<main>',tq=0,tv=0,b='';
-  G.forEach(function(x){var gb='';x[1].forEach(function(p){if(!D[p])return;var l=merge(D[p].manual.concat(D[p].mob)).filter(function(y){return num(y.q);});if(!l.length)return;tq+=qsum(l);l.forEach(function(y){tv+=num(y.q)*num(y.pr);});gb+='<div class="sm"><b>'+p+'</b><span>'+l.map(function(y){return n0(num(y.q))+' × '+(y.pr||'من غير سعر');}).join(' + ')+'</span></div>';});if(gb)b+='<div class="card"><h2>'+x[0]+'</h2>'+gb+'</div>';});
-  h+=b?b+'<div class="card"><div class="sm big" style="border-top:0;margin:0"><span>الإجمالي</span><span>'+n0(tq)+' بوكس = '+n0(tv)+' ج</span></div></div>':'<p class="empty">مفيش أكل نزل في اليوم ده.</p>';
+  var d=S.vd||S.date,D=day(d),h=topBar('أكل الأحواض في اليومية',dt(d),'/n')+'<main>',al=[],tv=0,b='';
+  G.forEach(function(x){var gb='';x[1].forEach(function(p){if(!D[p])return;var l=merge(D[p].manual.concat(D[p].mob)).filter(function(y){return num(y.q);});if(!l.length)return;al=al.concat(l);l.forEach(function(y){tv+=num(y.q)*num(y.pr);});gb+='<div class="sm"><b>'+p+'</b><span>'+l.map(function(y){return n0(num(y.q))+' '+y.u+' × '+(y.pr||'من غير سعر');}).join(' + ')+'</span></div>';});if(gb)b+='<div class="card"><h2>'+x[0]+'</h2>'+gb+'</div>';});
+  h+=b?b+'<div class="card"><div class="sm big" style="border-top:0;margin:0"><span>الإجمالي</span><span>'+uq(al)+' = '+n0(tv)+' ج</span></div></div>':'<p class="empty">مفيش أكل نزل في اليوم ده.</p>';
   return h+'<p class="note ok">ده شكل اللي هينزل في يومية البرنامج. في التطبيق الحقيقي مابيتسجلش غير لما نسيم يدوس 💾 حفظ.</p></main>';
 }
 /* ---------- رسايل ---------- */
@@ -244,6 +248,9 @@ function closeD(){$('dlg').innerHTML='';if(lastFocus&&document.contains(lastFocu
 addEventListener('keydown',function(e){if(e.key==='Escape')closeD();});
 /* ---------- الأحداث ---------- */
 function ent(el){var pd=el.closest('.pd'),p=pd.dataset.p,g=+route()[1],i=+el.closest('.ln').dataset.i,a=rec(S.date,g).draft.filter(function(e){return e.p===p;});return{pd:pd,p:p,g:g,e:a[i]};}
+var addP='';
+function add2(m){var g=+route()[1],pd=document.querySelector('.pd[data-p="'+addP+'"]'),x={pd:pd,p:addP,g:g};addP='';$('dlg').innerHTML='';rec(S.date,g).draft.push({p:x.p,m:m,q:'',pr:'',mark:1});redraw(x);pd.querySelectorAll('[data-f=q]')[1].focus();}
+function has(g,p,m,e){return rec(S.date,g).draft.some(function(y){return y!==e&&y.p===p&&live(y)&&y.m===m;});}
 function redraw(x){x.pd.innerHTML=rowH(x.g,x.p);$('gf').innerHTML=gfoot(x.g);save();}
 addEventListener('click',function(ev){
   var b=ev.target.closest('[data-a]');
@@ -255,11 +262,12 @@ addEventListener('click',function(ev){
   else if(a==='reset')dlg('<h2>تمسح التجربة وتبدأ من جديد؟</h2><p>كل اللي اتكتب في نسخة العرض دي هيتمسح من الموبايل ده.</p><div class="two" style="margin-top:12px"><button class="btn o" data-a="close">لأ</button><button class="btn r" data-a="reset2">امسح</button></div>');
   else if(a==='reset2'){S=fresh();pick={};showAll=false;save();closeD();render();}
   else if(a==='cur'){S.cur=v;save();$('chips').innerHTML=chipsH();var g0=+r[1];document.querySelectorAll('.pd').forEach(function(pd){pd.innerHTML=rowH(g0,pd.dataset.p);});}
-  else if(a==='newm')dlg('<h2>تاجر تاني</h2><div class="two"><label class="fld"><span>التاجر</span><select id="nm">'+NAMES.map(function(n){return'<option>'+n+'</option>';}).join('')+'</select></label><label class="fld"><span>النوع</span><select id="nt">'+TYPES.map(function(n){return'<option>'+n+'</option>';}).join('')+'</select></label></div><div class="two" style="margin-top:12px"><button class="btn o" data-a="close">إلغاء</button><button class="btn" data-a="newm2">اختيار</button></div>');
-  else if(a==='newm2'){var m=$('nm').value+'|'+$('nt').value;if(S.ch.indexOf(m)<0)S.ch.push(m);S.cur=m;save();closeD();render();}
-  else if(a==='mer'){x=ent(b);if(!x.e)rec(S.date,x.g).draft.push({p:x.p,m:S.cur,q:'',pr:'',mark:1});else{if(!live(x.e))x.e.mark=1;x.e.m=S.cur;}redraw(x);}
+  else if(a==='newm'||a==='newm3'){if(a==='newm')addP='';dlg('<h2>تاجر تاني</h2><div class="two"><label class="fld"><span>التاجر</span><select id="nm">'+NAMES.map(function(n){return'<option>'+n+'</option>';}).join('')+'</select></label><label class="fld"><span>النوع</span><select id="nt">'+TYPES.map(function(n){return'<option>'+n+'</option>';}).join('')+'</select></label></div><div class="two" style="margin-top:12px"><button class="btn o" data-a="close">إلغاء</button><button class="btn" data-a="newm2">اختيار</button></div><p class="c-r" id="nerr" role="alert"></p>');}
+  else if(a==='newm2'){var m=$('nm').value+'|'+$('nt').value;if(addP&&has(+r[1],addP,m)){$('nerr').textContent='النوع ده مكتوب على '+addP+' خلاص، اختار غيره.';return;}if(S.ch.indexOf(m)<0)S.ch.push(m);if(addP){$('chips').innerHTML=chipsH();add2(m);return;}S.cur=m;save();closeD();render();}
+  else if(a==='mer'){x=ent(b);if(has(x.g,x.p,S.cur,x.e))return;if(!x.e)rec(S.date,x.g).draft.push({p:x.p,m:S.cur,q:'',pr:'',mark:1});else{if(!live(x.e))x.e.mark=1;x.e.m=S.cur;}redraw(x);}
   else if(a==='del'){x=ent(b);var D=rec(S.date,x.g);D.draft=D.draft.filter(function(e){return e!==x.e;});redraw(x);}
-  else if(a==='add2'){var pd=b.closest('.pd');x={pd:pd,p:pd.dataset.p,g:+r[1]};rec(S.date,x.g).draft.push({p:x.p,m:S.cur,q:'',pr:'',mark:1});redraw(x);pd.querySelectorAll('[data-f=q]')[1].focus();}
+  else if(a==='add2'){addP=b.closest('.pd').dataset.p;dlg('<h2>نوع تاني لـ '+addP+'</h2><div class="chips">'+S.ch.concat(['']).filter(function(m){return!has(+r[1],addP,m);}).map(function(m){return'<button data-a="add3" data-v="'+esc(m)+'">'+esc(ml(m))+'</button>';}).join('')+'<button data-a="newm3">+ تاجر تاني</button></div><button class="btn o" style="margin-top:14px;width:100%" data-a="close">إلغاء</button>');}
+  else if(a==='add3')add2(v);
   else if(a==='undo'){var R=rec(S.date,+r[1]);R.draft=copy(R.sent.e);save();render();}
   else if(a==='send')send(+v);
   else if(a==='pick'){var k=v.split('|');pick[k[0]]=k[1];$('rx').innerHTML=rxH(r[1],+r[2]);$('rf').innerHTML=rfoot(r[1],+r[2]);}
