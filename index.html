@@ -180,22 +180,23 @@ function vSum(g){
   return h+'</main><div class="foot"><div><button class="btn o" data-a="go" data-v="/g/'+g+'">تعديل</button><button class="btn" data-a="send" data-v="'+g+'"'+(d?'':' disabled')+'>'+(r.sent?'إعادة إرسال':'إرسال')+'</button></div></div>';
 }
 function msg(g,old,a,by){
-  var t=(old?'✏️ تعديل تأكيل: ':'📲 تأكيل جديد: ')+G[g][0]+'\n👤 '+by+'، '+dt(S.date)+'\n';
+  var t='*'+(old?'✏️ تعديل تأكيل: ':'📲 تأكيل جديد: ')+G[g][0]+'*\n👤 '+by+'، '+dt(S.date)+'\n';
   if(old)diff(g,old,a).forEach(function(x){t+='• '+x[0]+': كان '+ptxt(x[1])+'، بقى '+ptxt(x[2])+'\n';});
   var tv=0,all=true;
-  groupM(a).forEach(function(x){var s=sumM(x.l);tv+=s.v;if(!s.all)all=false;if(!old)t+='• '+ml(x.m)+': '+s.u+(s.one?' × '+s.one:s.all?' = '+n0(s.v)+' ج':'، السعر لسه')+'\n';});
+  groupM(a).forEach(function(x){var s=sumM(x.l);tv+=s.v;if(!s.all)all=false;if(!old){var some=x.l.some(function(e){return num(e.pr);});
+    t+='\n*'+ml(x.m)+': '+s.u+(s.one?' × '+s.one:s.all?' = '+n0(s.v)+' ج':some?'، فيه أسعار لسه':'، السعر لسه')+'*\n'+x.l.map(function(e){return(e.p+': '+(e.q||'من غير كمية')+(!s.one&&num(e.pr)?' × '+e.pr:'')).replace(/ /g,'\u00a0');}).join(' | ')+'\n';}});
   var q=stats(a);
-  return t+'🐟 الإجمالي: '+(q.n?pn(q.n)+'، '+q.u:'فاضي')+(all&&tv?' = '+n0(tv)+' ج':'');
+  return t+'\n🐟 الإجمالي: '+(q.n?pn(q.n)+'، '+q.u:'فاضي')+(all&&tv?' = '+n0(tv)+' ج':'');
 }
 function send(g){
   var r=rec(S.date,g),a=order(g,copy(clean(r.draft))),by=PEOPLE[S.who],m=msg(g,r.sent&&r.sent.e,a,by);
   r.sent={e:a,by:by,at:hm(),st:'sent'};r.draft=copy(a);save();
   go('/');
-  setTimeout(function(){dlg('<h2>✅ اتبعت لنسيم</h2><p class="lbl">الرسالة اللي هتوصل على جروب الإخوة هتبقى كده:</p><div class="tg"><p>'+esc(m)+'</p></div><p class="lbl">دي نسخة عرض، فمفيش رسالة اتبعتت للجروب فعلاً.</p><div class="two" style="margin-top:12px"><button class="btn o" data-a="close">تمام</button><button class="btn" data-a="go" data-v="/n">شاشة نسيم</button></div>');},60);
+  setTimeout(function(){dlg('<h2>✅ اتبعت لنسيم</h2><p class="lbl">الرسالة اللي هتوصل على جروب الإخوة هتبقى كده:</p><div class="tg"><p>'+esc(m).replace(/\*(.+?)\*/g,'<b>$1</b>')+'</p></div><p class="lbl">دي نسخة عرض، فمفيش رسالة اتبعتت للجروب فعلاً.</p><div class="two" style="margin-top:12px"><button class="btn o" data-a="close">تمام</button><button class="btn" data-a="go" data-v="/n">شاشة نسيم</button></div>');},60);
 }
 /* ---------- شاشة نسيم ---------- */
 function vInbox(){
-  var l=pending(),h=topBar('📥 تأكيل الموبايل','اللي مستني مراجعتك')+'<main>';
+  var l=pending(),h=topBar('📥 تأكيل الموبايل','اللي مستني مراجعتك')+'<main>'+'<p class="note ok">الجزء ده هتلاقيه جوه البرنامج الشهري نفسه، مش في تطبيق الإخوة.</p>';
   if(!l.length)h+='<p class="empty">مفيش تأكيل مستني.<br>ابعت مجموعة من ناحية الإخوة وهتظهر هنا.</p>';
   l.forEach(function(x){var r=rec(x[0],x[1]);h+='<button class="gp" data-a="go" data-v="/nv/'+x[0]+'/'+x[1]+'"><span><b>'+G[x[1]][0]+'</b><small>'+dt(x[0])+'، '+sline(r.sent.e)+'، '+esc(r.sent.by.split(' ')[0])+' '+r.sent.at+'</small></span><span class="stt '+(r.moved?'c-t">تعديل':'c-a">جديد')+'</span></button>';});
   return h+'<button class="lnk" style="margin-top:8px" data-a="go" data-v="/nd">شوف الأكل اللي نزل في اليومية</button></main>';
@@ -207,7 +208,7 @@ var pick={};
 function qsum(l){return l.reduce(function(t,e){return t+num(e.q);},0);}
 function vReview(d,g){
   var r=rec(d,g);if(!r.sent||r.sent.st!=='sent')return vInbox();
-  var e=r.sent.e,h=topBar(G[g][0],dt(d)+'، من '+esc(r.sent.by)+' '+r.sent.at,'/n')+'<main>';
+  var e=r.sent.e,h=topBar(G[g][0],dt(d)+'، من '+esc(r.sent.by)+' '+r.sent.at,'/n')+'<main>'+'<p class="note ok">الجزء ده هتلاقيه جوه البرنامج الشهري نفسه، مش في تطبيق الإخوة.</p>';
   if(r.moved)h+='<div class="card"><h2>المجموعة دي اتنقلت قبل كده واتعدّلت</h2>'+(diff(g,r.moved,e).map(function(x){return'<div class="sm"><b>'+x[0]+'</b><span><s>'+esc(ptxt(x[1]))+'</s>&nbsp; <b class="c-g">'+esc(ptxt(x[2]))+'</b></span></div>';}).join('')||'<p class="lbl">نفس اللي في اليومية.</p>')+'<p class="lbl">الجديد هيحل محل القديم، ومش هيتجمع عليه.</p></div>';
   var ms=groupM(e);
   if(ms.length)h+='<div class="card"><h2>سعر كل تاجر</h2><p class="lbl">اكتبه مرة واحدة ينزل على كل أحواضه</p>'+ms.map(function(x){var s=sumM(x.l);return'<div class="rv l" style="display:grid;grid-template-columns:1fr 110px;gap:10px;align-items:center"><span><b>'+esc(ml(x.m))+'</b><br><small class="c-m">'+s.u+'</small></span><input class="in" inputmode="decimal" autocomplete="off" placeholder="السعر" aria-label="سعر '+esc(ml(x.m))+'" data-mp="'+esc(x.m)+'" value="'+s.one+'"></div>';}).join('')+'</div>';
@@ -243,7 +244,7 @@ function vDaily(){
 }
 /* ---------- رسايل ---------- */
 var lastFocus;
-function dlg(h){lastFocus=document.activeElement;$('dlg').innerHTML='<div class="dlg"><div role="dialog" aria-modal="true">'+h+'</div></div>';var b=$('dlg').querySelector('button,select,input');if(b)b.focus();}
+function dlg(h){lastFocus=document.activeElement;$('dlg').innerHTML='<div class="dlg"><div role="dialog" aria-modal="true">'+h+'</div></div>';var b=$('dlg').querySelector('button,select,input');if(b)b.focus({preventScroll:true});$('dlg').querySelector('[role=dialog]').scrollTop=0;}
 function closeD(){$('dlg').innerHTML='';if(lastFocus&&document.contains(lastFocus))lastFocus.focus();}
 addEventListener('keydown',function(e){if(e.key==='Escape')closeD();});
 /* ---------- الأحداث ---------- */
