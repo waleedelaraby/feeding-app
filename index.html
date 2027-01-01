@@ -93,6 +93,40 @@ s{color:#76858c}
 <div id="dlg"></div>
 <div id="toast" class="toast" role="status" hidden></div>
 <script>
+/* ===== ترحيب بداية الشهر: شاشة كاملة 10 ثواني، مرة في الشهر لكل مستخدم على الجهاز ===== */
+window.monthWelcome = function (id, name, today) {
+  try {
+    var SECS = 10, DAYS = 5, M = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'], p = String(today).split('-'), k = 'month_welcome_' + id, mk = p[0] + '-' + p[1];
+    if (!id || !(+p[2] >= 1 && +p[2] <= DAYS) || document.getElementById('mWel') || localStorage.getItem(k) === mk) return false;
+    localStorage.setItem(k, mk);
+    name = String(name || '').trim();
+    var who = /^م\. /.test(name) ? 'يا بشمهندس ' + name.slice(3) : / حامد$/.test(name) ? 'يا حاج ' + name.replace(/ حامد$/, '') : name ? 'يا ' + name : '';
+    if (!document.getElementById('mwCss')) { var c = document.createElement('style'); c.id = 'mwCss'; c.textContent = '#mWel{position:fixed;inset:0;z-index:100001;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;direction:rtl;padding:24px 20px 20vh;color:#f6efda;background:linear-gradient(180deg,#04222b 0%,#0a3f4c 52%,#0f6070 100%);opacity:0;transition:opacity .5s}#mWel.on{opacity:1}' +
+      '#mWel .mw-moon{width:clamp(64px,9vw,104px);height:clamp(64px,9vw,104px);margin-bottom:clamp(14px,2.6vh,28px)}' +
+      '#mWel h2{font-size:clamp(38px,7.4vw,96px);line-height:1.25;font-weight:bold;color:#ffdf8a;margin:0}' +
+      '#mWel .mw-n{font-size:clamp(25px,4vw,52px);font-weight:bold;margin-top:6px}' +
+      '#mWel .mw-m{font-size:clamp(18px,2.3vw,30px);margin-top:clamp(14px,2.6vh,28px);color:#cfe9e6;text-wrap:balance}#mWel .mw-m b{color:#fff;white-space:nowrap}' +
+      '#mWel .mw-d{font-size:clamp(16px,1.9vw,24px);margin-top:8px;color:#cfe9e6;line-height:1.7}' +
+      '#mWel button{position:relative;z-index:2;margin-top:clamp(20px,4vh,40px);min-width:190px;padding:13px 30px;border:0;border-radius:40px;background:#ffdf8a;color:#04222b;font-size:20px;font-weight:bold;cursor:pointer}#mWel button:focus-visible{outline:3px solid #fff;outline-offset:3px}#mWel button span{display:inline-block;min-width:1.5em;font-variant-numeric:tabular-nums;opacity:.75}' +
+      '#mWel .mw-w{position:absolute;left:0;bottom:0;width:200%;height:20vh;direction:ltr}#mWel .w1{animation:mwave 16s linear infinite}#mWel .w2{animation:mwave 10s linear infinite reverse}@keyframes mwave{to{transform:translateX(-50%)}}' +
+      '@media (prefers-reduced-motion:reduce){#mWel .mw-w{animation:none!important}}@media print{#mWel{display:none!important}}'; document.head.appendChild(c); }
+    var wave = function (cls, color, y, h) { var d = 'M0 ' + y; for (var i = 0; i < 8; i++) d += ' q75 ' + (i % 2 ? h : -h) + ' 150 0'; return '<svg class="mw-w ' + cls + '" viewBox="0 0 1200 160" preserveAspectRatio="none" aria-hidden="true"><path fill="' + color + '" d="' + d + ' V160 H0Z"/></svg>'; };
+    var o = document.createElement('div'), left = SECS, t, back = document.activeElement;
+    o.id = 'mWel'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-label', 'ترحيب بداية الشهر');
+    o.innerHTML = '<svg class="mw-moon" viewBox="0 0 100 100" aria-hidden="true"><path fill="#ffdf8a" d="M66 8a44 44 0 1 0 26 60A36 36 0 1 1 66 8Z"/></svg><h2>كل شهر وإنت بخير</h2><div class="mw-n"></div>' +
+      '<div class="mw-m">أهلًا بيك في شهر <b>' + M[+p[1] - 1] + ' ' + (+p[0]) + '</b>' + (+p[1] === 1 ? '، وكل سنة وإنت طيب' : '') + '</div><div class="mw-d">ربنا يجعله شهر خير ورزق على أولاد حامد</div>' +
+      '<button type="button">ابدأ <span>' + SECS + '</span></button>' + wave('w1', 'rgba(255,255,255,.10)', 60, 40) + wave('w2', 'rgba(4,34,43,.55)', 90, 30);
+    o.querySelector('.mw-n').textContent = who;
+    var key = function (e) { e.stopPropagation(); if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') { e.preventDefault(); close(); } else if (!e.ctrlKey && !e.metaKey && !/^F\d+$/.test(e.key)) e.preventDefault(); };
+    var close = function () { if (!t) return; clearInterval(t); t = 0; document.removeEventListener('keydown', key, true); o.classList.remove('on'); setTimeout(function () { o.remove(); }, 500); try { if (back && back.focus && document.contains(back)) back.focus({ preventScroll: true }); } catch (e) { } };
+    document.body.appendChild(o); document.addEventListener('keydown', key, true);
+    var b = o.querySelector('button'), n = b.querySelector('span'); b.onclick = function (e) { e.stopPropagation(); close(); };
+    t = setInterval(function () { left--; n.textContent = Math.max(left, 0); if (left <= 0) close(); }, 1000);
+    requestAnimationFrame(function () { o.classList.add('on'); }); b.focus({ preventScroll: true });
+    return true;
+  } catch (e) { console.error('month welcome', e); return false; }
+};
+
 'use strict';
 var CFG={url:'https://ugnhppubmloghfeudoko.supabase.co',key:'sb_publishable_IavZi2agYKuhzBbSYZakiQ_vluDGKmD',domain:'@awladhamed.app'};
 var MAIN=5, K_AUTH='feed-auth-v1', K_FAIL='feed-fail-v1';
@@ -178,7 +212,7 @@ async function start(first){
   S=load('feed-data-'+A.uid,null)||{ch:[],cur:'',days:{}};
   S.date=ME.today;prune();save();
   if(first&&location.hash!=='#/'&&location.hash)history.replaceState(null,'','#/');
-  render();await sync(S.date);if(ME.sub&&ME.sub.popup&&!first)subBar();
+  render();monthWelcome(A.uid,ME.name,ME.today);await sync(S.date);if(ME.sub&&ME.sub.popup&&!first)subBar();
 }
 function vFail(t){$('app').innerHTML='<div class="empty"><p>'+esc(t)+'</p><button class="btn" data-a="retry">جرّب تاني</button><br><button class="lnk" data-a="out2">خروج</button></div>';}
 /* نمسح من الموبايل الأيام القديمة اللي مفيهاش كتابة، أو عدّى عليها شهرين */
@@ -322,7 +356,7 @@ async function tick(){
 setInterval(tick,25000);
 document.addEventListener('visibilitychange',async function(){if(document.hidden||!S)return;
   try{var o=ME.today;setMe(await rpc('feed_me'));store('feed-me-'+A.uid,ME);if(!S)return;if(S.date===o&&ME.today!==o&&route()[0]!=='g'&&route()[0]!=='s')S.date=ME.today;}catch(e){}
-  if(S){paint();tick();}});
+  if(S){paint();if(route()[0]!=='g'&&route()[0]!=='s')monthWelcome(A&&A.uid,ME.name,ME.today);tick();}});
 
 /* ---------- رسايل ---------- */
 var lastFocus,tt;
